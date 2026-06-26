@@ -23,10 +23,9 @@
   #rl li .rk { color: #555; width: 18px; flex-shrink: 0; }
   #rl li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #rl li .sc { color: #00ff00; flex-shrink: 0; }
-  #nf { display: none; flex-direction: column; gap: 5px; margin-top: 8px; }
-  #nf input { background: #000; border: 1px solid #00ff00; color: #00ff00; padding: 3px 5px; font-size: 12px; outline: none; }
-  #nf button { background: #000; border: 1px solid #00ff00; color: #00ff00; padding: 3px; cursor: pointer; font-size: 12px; }
-  #nf button:hover { background: #003300; }
+  #name-setup input, #name-setup button { background: #000; border: 1px solid #00ff00; color: #00ff00; padding: 3px 5px; font-size: 12px; outline: none; }
+  #name-setup button { cursor: pointer; }
+  #name-setup button:hover { background: #003300; }
   #rs { font-size: 11px; color: #555; margin-top: 4px; }
 </style>
 </head>
@@ -34,12 +33,13 @@
 <canvas id="c" width="700" height="700"></canvas>
 <div id="rp">
   <h2>🏆 글로벌 랭킹</h2>
-  <ul id="rl"><li style="color:#555">불러오는 중...</li></ul>
-  <div id="nf">
-    <div style="font-size:12px;color:#aaa">닉네임 입력 후 등록:</div>
+  <div id="name-setup" style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">
+    <div style="font-size:12px;color:#aaa">닉네임 설정:</div>
     <input id="ni" type="text" maxlength="12" placeholder="닉네임 (최대 12자)">
-    <button onclick="submitScore()">등록</button>
+    <button onclick="saveName()">저장</button>
   </div>
+  <div id="cur-name" style="display:none;font-size:12px;color:#aaa;margin-bottom:6px;"></div>
+  <ul id="rl"><li style="color:#555">불러오는 중...</li></ul>
   <div id="rs"></div>
 </div>
 <script>
@@ -346,9 +346,18 @@ async function loadRanking() {
   }
 }
 
+function saveName() {
+  const name = document.getElementById('ni').value.trim();
+  if (!name) return;
+  localStorage.setItem('player_name', name);
+  document.getElementById('name-setup').style.display = 'none';
+  document.getElementById('cur-name').style.display = 'block';
+  document.getElementById('cur-name').textContent = `닉네임: ${name}`;
+}
+
 async function submitScore() {
-  const nickname = document.getElementById('ni').value.trim();
-  if (!nickname) { document.getElementById('rs').textContent = '닉네임을 입력하세요'; return; }
+  const nickname = localStorage.getItem('player_name');
+  if (!nickname) return;
   document.getElementById('rs').textContent = '등록 중...';
   try {
     const res = await fetch(`${SUPA_URL}/rest/v1/scores`, {
@@ -363,7 +372,6 @@ async function submitScore() {
     });
     if (res.ok) {
       document.getElementById('rs').textContent = '등록 완료!';
-      document.getElementById('nf').style.display = 'none';
       loadRanking();
     } else {
       document.getElementById('rs').textContent = '등록 실패';
@@ -374,9 +382,23 @@ async function submitScore() {
 }
 
 function showNicknameForm() {
-  document.getElementById('nf').style.display = 'flex';
-  document.getElementById('rs').textContent = '';
+  // 닉네임 있으면 자동 등록
+  const name = localStorage.getItem('player_name');
+  if (name) {
+    submitScore();
+  }
+  // 없으면 이미 name-setup이 보이고 있음
 }
+
+// 초기화: 저장된 닉네임 있으면 입력창 숨기고 이름 표시
+(function initName() {
+  const name = localStorage.getItem('player_name');
+  if (name) {
+    document.getElementById('name-setup').style.display = 'none';
+    document.getElementById('cur-name').style.display = 'block';
+    document.getElementById('cur-name').textContent = `닉네임: ${name}`;
+  }
+})();
 
 // Init
 player_x = cx + Math.sin(angle) * arcR;
